@@ -2,7 +2,7 @@
 
 [versions]
 assertj = "3.27.7"
-awsSdk = "2.59.5"
+awsSdk = "2.59.10"
 caffeine = "3.3.1"
 dagger = "2.60.1"
 dropwizard = "5.0.2"
@@ -14,10 +14,10 @@ miniAuth = "0.1.0"
 jdbi = "3.55.0"
 jetcd = "0.8.8"
 junit = "6.1.3"
-mockito = "5.24.0"
-openapiGenerator = "7.27.0"
+mockito = "5.25.0"
+openapiGenerator = "7.28.0"
 nimbusJoseJwt = "10.10"
-pgjdbc = "42.7.14"
+pgjdbc = "42.7.15"
 slf4j = "2.0.20"
 testcontainers = "2.0.5"
 

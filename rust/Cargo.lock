@@ -113,6 +113,7 @@ dependencies = [
 name = "config-api"
 version = "0.1.0"
 dependencies = [
+ "percent-encoding",
  "reqwest",
  "serde",
  "serde_json",
