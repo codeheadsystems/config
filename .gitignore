@@ -11,6 +11,7 @@ rust/target/
 .idea/
 *.iml
 out/
+bin/
 .vscode/
 
 # Local environment
