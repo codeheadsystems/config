@@ -1,27 +1,46 @@
 name: dependabot auto-merge
 
-# Approves Dependabot PRs and turns on GitHub auto-merge. The merge itself happens only once the
-# checks that branch protection on `main` requires (the `java` and `rust` jobs of build.yml) pass,
-# so a failing update stays open for a human.
+# Approves Dependabot PRs, waits for the checks that branch protection on `main` requires (the
+# `java` and `rust` jobs of build.yml), then squash-merges and deletes the branch. A failing update
+# stays open for a human; if its checks are re-run and pass, re-run this job too.
+#
+# This deliberately does not use `gh pr merge --auto`. With `--auto`, GitHub merges after `gh` has
+# exited, so `--delete-branch` does nothing, and the repository's own "automatically delete head
+# branches" setting has not been firing for those merges.
 on: pull_request
 
 permissions:
   contents: write
   pull-requests: write
+  checks: read
+  statuses: read
+
+# A push to the PR replaces the run that was waiting on the old commit.
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   dependabot:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: github.event.pull_request.user.login == 'dependabot[bot]'
+    env:
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Approve the PR
         run: gh pr review --approve "$PR_URL"
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Enable auto-merge (squash) once required checks pass
-        run: gh pr merge --auto --squash "$PR_URL"
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Wait for the required checks
+        run: |
+          # `gh pr checks` prints nothing and fails until the build has registered its checks.
+          for _ in $(seq 1 24); do
+            if [ -n "$(gh pr checks "$PR_URL" --required || true)" ]; then break; fi
+            sleep 5
+          done
+          gh pr checks "$PR_URL" --required --watch --fail-fast
+
+      - name: Merge (squash) and delete the branch
+        run: gh pr merge "$PR_URL" --squash --delete-branch --match-head-commit "$HEAD_SHA"
